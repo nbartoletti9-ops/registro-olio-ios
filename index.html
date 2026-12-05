@@ -998,7 +998,23 @@ function home() { hist.length = 0; V = { view: 'home' }; render(); window.scroll
 function back() { if (hist.length) { V = hist.pop(); render(); return true; } return false; }
 window.androidBack = () => { if (closeMenu()) return; if (!back() && window.AndroidBridge) AndroidBridge.exitApp(); };
 let msgT;
+// vibrazione quando qualcosa è sbagliato: Android (app) col vibratore del telefono,
+// iPhone (Safari, iOS 18+) con l'impulso dell'interruttore di sistema, che parte solo dopo un tocco sullo schermo
+function vibra() {
+  try {
+    if (window.AndroidBridge && AndroidBridge.vibra) return AndroidBridge.vibra();
+    if (navigator.vibrate) return navigator.vibrate([80, 70, 80]);
+    const colpo = () => {
+      const l = document.createElement('label'), i = document.createElement('input');
+      i.type = 'checkbox'; i.setAttribute('switch', ''); l.append(i); l.style.display = 'none';
+      l.addEventListener('click', e => e.stopPropagation());
+      document.body.append(l); l.click(); l.remove();
+    };
+    colpo(); setTimeout(colpo, 150);
+  } catch (e) {}
+}
 function msg(t, kind = '') {
+  if (kind === 'err') vibra();
   document.querySelectorAll('.msg').forEach(m => m.remove());
   const m = document.createElement('div'); m.className = 'msg ' + kind; m.textContent = t; document.body.append(m);
   clearTimeout(msgT); msgT = setTimeout(() => m.remove(), 2800);
